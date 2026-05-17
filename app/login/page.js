@@ -64,7 +64,7 @@ export default function Login() {
         </form>
 
         <p style={{ marginTop: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Don't have an account? <Link href="/register" style={{ color: 'var(--primary)' }}>Register here</Link>
+          Don&apos;t have an account? <Link href="/register" style={{ color: 'var(--primary)' }}>Register here</Link>
         </p>
       </div>
     </div>

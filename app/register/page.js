@@ -7,27 +7,43 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
+
     setLoading(true);
     setError('');
+    setSuccess('');
 
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
 
-    const data = await res.json();
-    setLoading(false);
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
 
-    if (res.ok) {
+      if (!res.ok) {
+        setError(data.message || 'Unable to create account. Please try again.');
+        return;
+      }
+
+      setSuccess('Account created. Redirecting to login...');
       router.push('/login');
-    } else {
-      setError(data.message);
+    } catch {
+      setError('Unable to reach the signup service. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -36,6 +52,7 @@ export default function Register() {
       <div className="glass-card" style={{ width: '100%', maxWidth: '400px' }}>
         <h1 className="title" style={{ fontSize: '2rem', textAlign: 'center' }}>Create Account</h1>
         {error && <p style={{ color: 'var(--error)', marginBottom: '1rem', textAlign: 'center' }}>{error}</p>}
+        {success && <p style={{ color: 'var(--success)', marginBottom: '1rem', textAlign: 'center' }}>{success}</p>}
         
         <form onSubmit={handleSubmit}>
           <div className="input-group">

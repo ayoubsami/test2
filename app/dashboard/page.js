@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Player from '@/components/Player';
@@ -10,9 +10,21 @@ export default function Dashboard() {
   const [currentSong, setCurrentSong] = useState(null);
   const router = useRouter();
 
+  const fetchSongs = useCallback(async () => {
+    const res = await fetch('/api/songs');
+    if (res.ok) {
+      const data = await res.json();
+      setSongs(data);
+    } else if (res.status === 401) {
+      router.push('/login');
+    }
+    setLoading(false);
+  }, [router]);
+
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSongs();
-  }, []);
+  }, [fetchSongs]);
 
   useEffect(() => {
     // Poll for status updates only if there are processing songs
@@ -26,18 +38,7 @@ export default function Dashboard() {
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [songs]);
-
-  const fetchSongs = async () => {
-    const res = await fetch('/api/songs');
-    if (res.ok) {
-      const data = await res.json();
-      setSongs(data);
-    } else if (res.status === 401) {
-      router.push('/login');
-    }
-    setLoading(false);
-  };
+  }, [fetchSongs, songs]);
 
   const getStatusColor = (status) => {
     switch (status) {
