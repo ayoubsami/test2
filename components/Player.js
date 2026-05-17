@@ -5,41 +5,69 @@ import Hls from 'hls.js';
 export default function Player({ song }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [quality, setQuality] = useState('128k');
+  const [quality, setQuality] = useState('auto');
   const audioRef = useRef(null);
   const hlsRef = useRef(null);
+
+  const applyQuality = (q) => {
+    if (!hlsRef.current) return;
+    if (q === 'auto') {
+      hlsRef.current.nextLevel = -1;
+    } else {
+      const targetBitrateMap = {
+        '64k': 64000,
+        '128k': 128000,
+        '320k': 320000
+      };
+      const targetBitrate = targetBitrateMap[q];
+      const levelIndex = hlsRef.current.levels.findIndex(level => level.bitrate === targetBitrate);
+      if (levelIndex !== -1) {
+        hlsRef.current.nextLevel = levelIndex;
+      }
+    }
+  };
+
+  useEffect(() => {
+    applyQuality(quality);
+  }, [quality]);
 
   useEffect(() => {
     if (audioRef.current && song && song.processingStatus === 'READY') {
       if (hlsRef.current) {
         hlsRef.current.destroy();
+        hlsRef.current = null;
       }
 
-      const playlistUrl = getPlaylistUrl(song, quality);
+      const playlistUrl = song.masterPlaylistUrl || song.playlist128Url;
 
       if (Hls.isSupported()) {
         const hls = new Hls();
         hls.loadSource(playlistUrl);
         hls.attachMedia(audioRef.current);
         hlsRef.current = hls;
+
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (isPlaying) audioRef.current.play();
+          if (isPlaying) {
+            audioRef.current.play().catch(err => console.error("Audio playback error:", err));
+          }
+          applyQuality(quality);
         });
       } else if (audioRef.current.canPlayType('application/vnd.apple.mpegurl')) {
         // Native HLS support (Safari)
         audioRef.current.src = playlistUrl;
-        if (isPlaying) audioRef.current.play();
+        if (isPlaying) {
+          audioRef.current.play().catch(err => console.error("Audio playback error:", err));
+        }
       }
     }
-  }, [song, quality]);
 
-  const getPlaylistUrl = (song, q) => {
-    switch (q) {
-      case '64k': return song.playlist64Url;
-      case '320k': return song.playlist320Url;
-      default: return song.playlist128Url;
-    }
-  };
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+  }, [song]);
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -97,6 +125,7 @@ export default function Player({ song }) {
               cursor: 'pointer'
             }}
           >
+            <option value="auto">Auto (Adaptive)</option>
             <option value="64k">64 kbps</option>
             <option value="128k">128 kbps</option>
             <option value="320k">320 kbps</option>

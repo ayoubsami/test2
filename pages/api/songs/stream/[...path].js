@@ -11,7 +11,13 @@ export default async function handler(req, res) {
     return res.status(401).json({ message: 'Unauthorized' });
   }
 
-  const fullPath = path.join(process.cwd(), 'uploads', relativePath);
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  const fullPath = path.resolve(uploadsDir, relativePath);
+
+  // Security check: ensure the resolved path stays inside the uploads directory
+  if (!fullPath.startsWith(uploadsDir)) {
+    return res.status(403).json({ message: 'Access denied' });
+  }
 
   if (!fs.existsSync(fullPath)) {
     return res.status(404).json({ message: 'File not found' });
@@ -21,9 +27,9 @@ export default async function handler(req, res) {
   let contentType = 'application/octet-stream';
 
   if (ext === '.m3u8') {
-    contentType = 'application/x-mpegURL';
+    contentType = 'application/vnd.apple.mpegurl';
   } else if (ext === '.ts') {
-    contentType = 'video/MP2T';
+    contentType = 'video/mp2t';
   } else if (ext === '.mp3') {
     contentType = 'audio/mpeg';
   }

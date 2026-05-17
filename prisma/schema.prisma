@@ -26,6 +26,7 @@ model Song {
   playlist64Url    String?
   playlist128Url   String?
   playlist320Url   String?
+  masterPlaylistUrl String?
   processingStatus String   @default("PENDING")
   uploadedBy       Int
   user             User     @relation(fields: [uploadedBy], references: [id])
